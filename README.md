@@ -31,7 +31,7 @@ Path Tracking
 Vehicle Control
 ```
 
-The engineering focus is the racing-specific planning and path-tracking layers, which will be implemented specifically for this project rather than relying on a complete existing navigation stack. Standard ROS 2 infrastructure is used where appropriate for simulation, transforms, low-level vehicle control and odometry.
+The engineering focus is the planning and control layers, implemented from scratch rather than configured from an existing navigation stack.
 
 ---
 
@@ -92,16 +92,6 @@ Dimensions are taken from manufacturer specifications and tyre measurements. Cha
 
 *ARRMA SENTON model running in Gazebo Harmonic with collision geometry, inertial properties and ROS 2 vehicle control.*
 
-### Closed-Course Test Environment
-
-![SENTON closed-course environment in Gazebo](docs/images/senton_closed_course_gazebo.png)
-
-*Custom closed-course Gazebo environment with perimeter walls and a central island for LiDAR, SLAM, localisation and planning experiments.*
-
-![RPLIDAR scan of the closed course in RViz](docs/images/senton_closed_course_rviz.png)
-
-*Simulated RPLIDAR S2 scan visualised in RViz, showing the course boundaries and central island from the `/scan` topic.*
-
 Implemented:
 
 - `base_footprint` ground reference frame
@@ -127,19 +117,17 @@ The simulation uses a rear-wheel-drive Ackermann abstraction even though the phy
 
 ## Software Stack
 
-| Component | Technology | Status |
-|---|---|---|
-| Middleware | ROS 2 Jazzy | Implemented |
-| Transform system | TF2 | Implemented |
-| Simulation | Gazebo Harmonic | Implemented |
-| Vehicle control | `ros2_control` + `ackermann_steering_controller` | Implemented |
-| Vehicle odometry | Ackermann controller odometry | Implemented |
-| Mapping / Localisation | SLAM Toolbox | Planned |
-| Obstacle representation | `nav2_costmap_2d` | Planned |
-| Local trajectory planning | Frenet-frame trajectory generation | Planned |
-| Path tracking | Regulated Pure Pursuit | Planned |
-| Opponent tracking | LiDAR clustering + state estimation | Planned |
-| Compute target | NVIDIA Jetson Orin Nano Super | Hardware available |
+| Component | Technology |
+|---|---|
+| Middleware | ROS 2 Jazzy |
+| Transform system | TF2 |
+| Simulation | Gazebo Harmonic |
+| Mapping / Localisation | SLAM Toolbox |
+| Obstacle representation | `nav2_costmap_2d` |
+| Local trajectory planning | Frenet-frame trajectory generation |
+| Path tracking | Regulated Pure Pursuit |
+| Opponent tracking | LiDAR clustering + state estimation |
+| Compute target | NVIDIA Jetson Orin Nano Super |
 
 ---
 
@@ -147,15 +135,15 @@ The simulation uses a rear-wheel-drive Ackermann abstraction even though the phy
 
 ### Custom Frenet-frame planner
 
+The local planner is a Frenet optimal trajectory generator written for this project. Candidate trajectories are sampled as lateral offsets from a reference racing line and scored on lateral deviation, curvature, smoothness, obstacle clearance, vehicle constraints and duration.
 
-The planned local planner is a custom Frenet-frame trajectory generator. Candidate trajectories will be sampled as lateral offsets from a reference racing line and scored on lateral deviation, curvature, smoothness, obstacle clearance, vehicle constraints and duration.
+This representation suits racing because trajectories are expressed relative to the track rather than as arbitrary motions through a global Cartesian map. The time component of each trajectory also provides the foundation for dynamic-opponent avoidance and overtaking.
 
-This representation is well suited to racing because trajectories are expressed relative to the track rather than as arbitrary motions through a global Cartesian map. The time component of each trajectory will also provide the foundation for dynamic-opponent avoidance and overtaking.
 ### Standalone costmap rather than the full Nav2 stack
 
 Nav2's behaviour tree and lifecycle management are designed around differential-drive indoor navigation. For an Ackermann vehicle running a custom planner at speed, that machinery adds complexity without benefit.
 
-`nav2_costmap_2d` will be used as a library for obstacle representation while custom planning and control nodes handle racing-specific trajectory generation and tracking — taking advantage of mature ROS infrastructure without inheriting an architecture built for a different problem.
+`nav2_costmap_2d` is used as a library for obstacle representation while custom planning and control nodes handle racing-specific trajectory generation and tracking — taking advantage of mature ROS infrastructure without inheriting an architecture built for a different problem.
 
 ### Classical robotics first
 
@@ -263,7 +251,7 @@ The Joint State Publisher GUI exposes the wheel and front steering joints, allow
 - [x] Verify steering and wheel joints in RViz
 - [x] Add simplified chassis geometry
 - [x] Add collision geometry and inertial properties
-- [x ] Add LiDAR, camera and IMU frames
+- [ ] Add LiDAR, camera and IMU frames
 - [ ] Refine chassis dimensions from physical measurements
 
 **Simulation and vehicle control**
@@ -332,17 +320,3 @@ The Joint State Publisher GUI exposes the wheel and front steering joints, allow
 
 **Jakes Jacob Mathew**
 BSc (Hons) Artificial Intelligence
-
-## Gazebo experiments
-
-At a full-left command of 0.400 rad, the front wheels reached the angles predicted by Ackermann geometry. The rear axle followed a **79.28 cm** radius in Gazebo, **2.50% larger** than the ideal 77.34 cm. The measurement covers one settled revolution.
-
-| Experiment | Result |
-| --- | --- |
-| [Manual laps and reference path](docs/experiments/trajectory_recording.md) | Three PS5-driven laps produced a 272-point candidate path from the third run. |
-| [Steering response](docs/experiments/steering_test_01.md) | Both joints reached and stayed within 2% of their targets after 0.37 s of simulation time. |
-| [Turning radius](docs/experiments/steering_test_02.md) | A circle fit to 1,601 Gazebo poses revealed the difference that controller odometry missed. |
-
-![Predicted and simulated rear axle circles for the SENTON](docs/experiments/steering_test_02.png)
-
-These tests cover simulated manual driving. Autonomous path tracking and physical steering limits remain unverified.

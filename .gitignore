@@ -43,3 +43,9 @@ Thumbs.db
 /src/my_robot_bringup/
 /src/my_robot_interfaces/
 /src/turtlesim_catch_them_all/
+# Steering validation ROS bags
+/steering_test_01/
+/steering_test_02/
+
+# Duplicate generated trajectory plot
+/data/trajectories/lap_3_path.png
