@@ -1,37 +1,42 @@
-# Autonomous RC Car
+# Autonomous RC Car | ARRMA SENTON
 
-An autonomous 1/10-scale RC car built with ROS 2 Jazzy on the ARRMA SENTON 223S BLX platform.
+This project uses ROS 2 Jazzy and Gazebo Harmonic to develop autonomous driving software for a 1/10-scale ARRMA SENTON 223S BLX. The long-term goal is to follow a racing line, avoid obstacles and overtake a moving opponent on a closed course.
 
-The project is being developed simulation-first, with the goal of mapping a track, localising the vehicle, planning racing trajectories, avoiding obstacles, and eventually overtaking a moving opponent using a classical robotics stack deployed on physical hardware.
+**Current status** — I mapped the simulated track with SLAM Toolbox, recorded three manually driven laps and compared the steering response with a kinematic bicycle model. The physical SENTON has arrived. Autonomous laps and physical testing are pending.
 
-> **Status:** 🚧 Active development
-> The SENTON vehicle model is implemented in Xacro and simulated in Gazebo Harmonic with collision geometry, inertial properties, ROS 2 Control integration, Ackermann steering, rear-wheel traction and vehicle odometry. The physical ARRMA SENTON platform has been ordered. Mapping, planning, perception and physical deployment remain in development.
+[Track map and reference path](#lidar-mapping-and-reference-path) · [Steering results](#gazebo-experiments) · [Run the simulation](#running-the-simulation) · [Roadmap](#roadmap)
+
+## LiDAR mapping and reference path
+
+I drove the simulated car with a PS5 controller. SLAM Toolbox used simulated RPLIDAR S2 scans to build an occupancy grid of the closed course at **5 cm per cell**. The third recording includes laser scans, odometry and transforms. I used the SLAM-based trajectory from that run to prepare a candidate path for Pure Pursuit.
+
+| Recorded third lap | Smoothed reference path |
+| --- | --- |
+| ![SLAM-based trajectory around the island](docs/images/trajectories/lap_3.png) | ![Recorded trajectory and smoothed path](docs/images/trajectories/lap_3_path.png) |
+
+The processed loop has **272 waypoints over 27.2 m**, spaced about 10 cm apart. Its tightest estimated bend has a radius of 74 cm. Comparing that bend with the steering test requires confirming which point on the car the recorded path represents. The path has yet to be tested under autonomous control.
+
+[Occupancy grid](data/maps/track_map.pgm) · [Map metadata](data/maps/track_map.yaml) · [Recorded positions](data/trajectories/lap_3.csv) · [Reference waypoints](data/trajectories/lap_3_path.csv)
+
+## Gazebo experiments
+
+At a full-left command of 0.400 rad, the front wheels reached the angles predicted by Ackermann geometry. The rear axle followed a **79.28 cm** radius in Gazebo, **2.50% larger** than the ideal 77.34 cm. The measurement covers one settled revolution.
+
+| Experiment | Result |
+| --- | --- |
+| [Manual laps and reference path](docs/experiments/trajectory_recording.md) | The third of three manually driven laps supplied the reference path. |
+| [Steering response](docs/experiments/steering_test_01.md) | Both joints reached and stayed within 2% of their targets after 0.37 s of simulation time. |
+| [Turning radius](docs/experiments/steering_test_02.md) | A circle fit to 1,601 Gazebo poses revealed the difference that controller odometry missed. |
+
+![Predicted and simulated rear axle circles for the SENTON](docs/experiments/steering_test_02.png)
+
+Controller odometry gave 77.34 cm. For an independent measurement, I moved each Gazebo pose 16.35 cm back along the vehicle heading to locate the rear axle midpoint, then fitted a circle to those points. This single left turn does not establish the cause of the difference or the physical car’s steering limits.
 
 ---
 
 ## Overview
 
-Development is simulation-first: the autonomy stack is built and validated in Gazebo against a parameterised vehicle model, then transferred to the physical car. This decouples software progress from hardware assembly and allows rapid iteration without battery charges or crash risk.
-
-The autonomy pipeline:
-
-```text
-Sensors
-   ↓
-Perception / SLAM
-   ↓
-Localisation
-   ↓
-Track / Obstacle Representation
-   ↓
-Trajectory Planning
-   ↓
-Path Tracking
-   ↓
-Vehicle Control
-```
-
-The engineering focus is the planning and control layers, implemented from scratch rather than configured from an existing navigation stack.
+The planned autonomy pipeline connects LiDAR mapping and localisation to trajectory planning, path tracking and low-level control. The next milestone is a C++ Pure Pursuit controller that follows the recorded path in Gazebo.
 
 ---
 
@@ -48,7 +53,7 @@ The engineering focus is the planning and control layers, implemented from scrat
 | Motor | Spektrum 3100Kv brushless |
 | Vehicle mass | 3.55 kg |
 
-### Compute and Sensors
+### Hardware targets and sensor plans
 
 | Component | Hardware |
 |---|---|
@@ -56,10 +61,10 @@ The engineering focus is the planning and control layers, implemented from scrat
 | LiDAR | Slamtec RPLIDAR S2 |
 | Depth Camera | Luxonis OAK-D S2 |
 | IMU | Bosch BNO085 |
-| Motor Control | VESC 6 |
+| Motor Control | VESC-compatible ESC |
 | Power | Main LiPo with regulated DC-DC supply for compute/sensors |
 
-The LiDAR and camera mount to a single rigid bracket so their extrinsics remain fixed and can be calibrated once.
+The mounting design calls for a rigid bracket to maintain the relative alignment of the LiDAR and camera. Hardware integration and calibration are pending.
 
 ---
 
@@ -71,12 +76,12 @@ The LiDAR and camera mount to a single rigid bracket so their extrinsics remain 
 | Vehicle width | 305 mm |
 | Vehicle height | 210 mm |
 | Wheelbase | 327 mm |
-| Track width | 263 mm |
+| Track width in Gazebo | 255 mm |
 | Wheel diameter | 104 mm |
 | Wheel width | 42 mm |
 | Vehicle mass | 3.55 kg |
 
-Dimensions are taken from manufacturer specifications and tyre measurements. Chassis body geometry in the model is a simplified approximation and will be refined against the physical vehicle.
+The [Xacro parameters](src/senton_description/urdf/senton_properties.xacro) and [controller settings](src/senton_description/config/controllers.yaml) both use a 255 mm track width. Physical measurements and steering limits still need verification.
 
 ---
 
@@ -92,7 +97,17 @@ Dimensions are taken from manufacturer specifications and tyre measurements. Cha
 
 *ARRMA SENTON model running in Gazebo Harmonic with collision geometry, inertial properties and ROS 2 vehicle control.*
 
-Implemented:
+### Closed-Course Test Environment
+
+![SENTON closed-course environment in Gazebo](docs/images/senton_closed_course_gazebo.png)
+
+*Custom closed-course Gazebo environment with perimeter walls and a central island for LiDAR, SLAM, localisation and planning experiments.*
+
+![RPLIDAR scan of the closed course in RViz](docs/images/senton_closed_course_rviz.png)
+
+*Simulated RPLIDAR S2 scan visualised in RViz, showing the course boundaries and central island from the `/scan` topic.*
+
+### Implemented features
 
 - `base_footprint` ground reference frame
 - `base_link` positioned at wheel-axis height
@@ -117,17 +132,21 @@ The simulation uses a rear-wheel-drive Ackermann abstraction even though the phy
 
 ## Software Stack
 
-| Component | Technology |
-|---|---|
-| Middleware | ROS 2 Jazzy |
-| Transform system | TF2 |
-| Simulation | Gazebo Harmonic |
-| Mapping / Localisation | SLAM Toolbox |
-| Obstacle representation | `nav2_costmap_2d` |
-| Local trajectory planning | Frenet-frame trajectory generation |
-| Path tracking | Regulated Pure Pursuit |
-| Opponent tracking | LiDAR clustering + state estimation |
-| Compute target | NVIDIA Jetson Orin Nano Super |
+| Component | Technology | Status |
+|---|---|---|
+| Middleware | ROS 2 Jazzy | Implemented |
+| Transform system | TF2 | Implemented |
+| Simulation | Gazebo Harmonic | Implemented |
+| Vehicle control | `ros2_control` + `ackermann_steering_controller` | Implemented |
+| Vehicle odometry | Ackermann controller odometry | Implemented |
+| Mapping | SLAM Toolbox | Demonstrated in Gazebo |
+| Saved-map localisation | SLAM Toolbox | Pending |
+| Bicycle model | Standalone C++ | Implemented with six test cases |
+| Obstacle representation | `nav2_costmap_2d` | Planned |
+| Local trajectory planning | Frenet-frame trajectory generation | Planned |
+| Path tracking | Regulated Pure Pursuit | Planned |
+| Opponent tracking | LiDAR clustering + state estimation | Planned |
+| Compute target | NVIDIA Jetson Orin Nano Super | Target platform |
 
 ---
 
@@ -135,52 +154,30 @@ The simulation uses a rear-wheel-drive Ackermann abstraction even though the phy
 
 ### Custom Frenet-frame planner
 
-The local planner is a Frenet optimal trajectory generator written for this project. Candidate trajectories are sampled as lateral offsets from a reference racing line and scored on lateral deviation, curvature, smoothness, obstacle clearance, vehicle constraints and duration.
+The planned local planner is a custom Frenet-frame trajectory generator. Candidate trajectories will be sampled as lateral offsets from a reference racing line and scored on lateral deviation, curvature, smoothness, obstacle clearance, vehicle constraints and duration.
 
-This representation suits racing because trajectories are expressed relative to the track rather than as arbitrary motions through a global Cartesian map. The time component of each trajectory also provides the foundation for dynamic-opponent avoidance and overtaking.
+This representation is well suited to racing because trajectories are expressed relative to the track rather than as arbitrary motions through a global Cartesian map. The time component of each trajectory will also provide the foundation for dynamic-opponent avoidance and overtaking.
 
-### Standalone costmap rather than the full Nav2 stack
+### Obstacle representation
 
-Nav2's behaviour tree and lifecycle management are designed around differential-drive indoor navigation. For an Ackermann vehicle running a custom planner at speed, that machinery adds complexity without benefit.
-
-`nav2_costmap_2d` is used as a library for obstacle representation while custom planning and control nodes handle racing-specific trajectory generation and tracking — taking advantage of mature ROS infrastructure without inheriting an architecture built for a different problem.
+The planned obstacle layer uses `nav2_costmap_2d`. A custom planner will score candidate paths against this representation. Keeping the tracking controller separate allows it to be tested against a fixed reference path first.
 
 ### Classical robotics first
 
-The first version uses classical planning and control rather than learned driving policies. Reinforcement learning for racing requires substantial training infrastructure and transfers poorly from simulation to hardware, whereas classical controllers transfer reliably and remain interpretable — which allows localisation, planning, tracking and control to be evaluated independently.
-
-Learned perception components are scoped as a later phase, where they offer a clear advantage over geometric methods.
+The first version uses geometric tracking and explicit vehicle constraints so that I can evaluate localisation, planning and steering separately. A later phase will investigate learned perception.
 
 ---
 
 ## Repository Structure
 
-```text
-senton-autonomous-rc/
-├── README.md
-├── docs/
-│   └── images/
-│       ├── senton_rviz.png
-│       └── senton_gazebo.png
-└── src/
-    └── senton_description/
-        ├── CMakeLists.txt
-        ├── package.xml
-        ├── config/
-        │   └── controllers.yaml
-        ├── launch/
-        │   ├── display.launch.py
-        │   └── gazebo.launch.xml
-        ├── rviz/
-        │   └── senton.rviz
-        └── urdf/
-            ├── senton.urdf.xacro
-            └── senton_properties.xacro
-```
-
-Additional packages for simulation, control, planning and perception will be added as the project grows.
-
----
+| Directory | Contents |
+| --- | --- |
+| [senton_description](src/senton_description/) | Vehicle model, controllers, launch files and Gazebo world |
+| [senton_control](src/senton_control/) | C++ bicycle model, standalone simulation and tests |
+| [Teleoperation](tools/teleop/) | PS5 driving interface |
+| [Trajectory tools](tools/trajectory/) | ROS bag processing, plotting and path smoothing |
+| [Data](data/) | Track map, recorded laps and processed reference path |
+| [Experiments](docs/experiments/) | Methods, measurements, charts and CSV files |
 
 ## Running the Simulation
 
@@ -203,6 +200,7 @@ Additional packages for simulation, control, planning and perception will be add
 
 ```bash
 cd ~/rc_ws
+source /opt/ros/jazzy/setup.bash
 colcon build --packages-select senton_description --symlink-install
 source install/setup.bash
 ```
@@ -215,9 +213,20 @@ ros2 launch senton_description gazebo.launch.xml
 
 This starts Gazebo Harmonic, spawns the vehicle, brings up the controllers and opens RViz.
 
-### Drive the vehicle
+### Test the standalone bicycle model
 
-Send a velocity and yaw-rate command to the Ackermann controller:
+From the repository root, run the six C++ checks without launching Gazebo.
+
+```bash
+g++ -std=c++20 -Isrc/senton_control/include \
+  src/senton_control/src/bicycle_model.cpp \
+  src/senton_control/test/test_bicycle_model.cpp -o test_bicycle_model
+./test_bicycle_model
+```
+
+### Drive the simulated vehicle
+
+In a second terminal with the ROS environment sourced, send a velocity and yaw-rate command. Stop the publisher with Ctrl+C before using the PS5 interface.
 
 ```bash
 ros2 topic pub -r 20 /ackermann_controller/reference geometry_msgs/msg/TwistStamped \
@@ -243,6 +252,7 @@ The Joint State Publisher GUI exposes the wheel and front steering joints, allow
 ### V1 — Autonomous Racing (LiDAR)
 
 **Vehicle model**
+
 - [x] Create ROS 2 description package
 - [x] Parameterise vehicle dimensions using Xacro
 - [x] Model four wheels with a reusable macro
@@ -251,35 +261,45 @@ The Joint State Publisher GUI exposes the wheel and front steering joints, allow
 - [x] Verify steering and wheel joints in RViz
 - [x] Add simplified chassis geometry
 - [x] Add collision geometry and inertial properties
-- [ ] Add LiDAR, camera and IMU frames
+- [x] Add the LiDAR frame
+- [ ] Add camera and IMU frames
 - [ ] Refine chassis dimensions from physical measurements
 
 **Simulation and vehicle control**
+
 - [x] Create Gazebo world and spawn vehicle
 - [x] Integrate `ros2_control` with Gazebo
 - [x] Publish simulated joint-state feedback
-- [x] Implement Ackermann steering
+- [x] Integrate the ROS 2 Ackermann steering controller
 - [x] Implement rear-wheel traction model
 - [x] Add vehicle-level velocity interface
 - [x] Generate vehicle odometry
 - [x] Bridge Gazebo simulation clock into ROS 2
 - [x] Publish `odom -> base_footprint` transform
 - [ ] Replace TF relay with native controller TF publishing
-- [ ] Add simulated LiDAR, camera and IMU
+- [x] Simulate LiDAR and bridge scans into ROS 2
+- [x] Drive the vehicle with a PS5 controller
+- [x] Implement the C++ bicycle model and write six tests
+- [x] Compare front steering angles with Ackermann predictions
+- [ ] Add simulated camera and IMU
 
 **Mapping and localisation**
-- [ ] Validate odometry against Gazebo ground truth
-- [ ] Build track map using SLAM Toolbox
-- [ ] Implement localisation
-- [ ] Generate reference racing line
+
+- [x] Compare odometry and Gazebo turning radii for one full-left turn
+- [x] Build track map using SLAM Toolbox
+- [x] Extract and smooth a manually recorded reference path
+- [ ] Verify localisation against a saved map
+- [ ] Optimise the racing line and speed profile
 
 **Planning and control**
+
 - [ ] Implement Frenet trajectory generator and scoring
 - [ ] Implement regulated pure pursuit controller
 - [ ] Integrate obstacle costmap
 - [ ] Static obstacle avoidance
 
 **Dynamic racing**
+
 - [ ] Detect and cluster moving opponent from LiDAR
 - [ ] Track opponent state with a Kalman filter
 - [ ] Predict opponent trajectory
@@ -287,7 +307,8 @@ The Joint State Publisher GUI exposes the wheel and front steering joints, allow
 - [ ] Implement overtaking behaviour
 
 **Physical deployment**
-- [x] Select and order ARRMA SENTON 223S BLX platform
+
+- [x] Receive the ARRMA SENTON 223S BLX platform
 - [ ] Measure physical chassis and update simulation geometry
 - [ ] Finalise sensor mounting and 3D-printed electronics deck
 - [ ] Integrate Jetson compute platform
@@ -310,13 +331,35 @@ The Joint State Publisher GUI exposes the wheel and front steering joints, allow
 ## References
 
 - F1TENTH autonomous racing research and educational material
-- Werling et al., *Optimal Trajectory Generation for Dynamic Street Scenarios in a Frenét Frame*, IEEE ICRA, 2010
+- Werling et al., *Optimal Trajectory Generation for Dynamic Street Scenarios in a Frenet Frame*, IEEE ICRA, 2010
 - SLAM Toolbox
 - ROS 2 and Navigation2 documentation
 
 ---
 
+## AI-Assisted Development
+
+**My contributions**
+
+- URDF/Xacro vehicle modelling and configuration.
+- Ackermann steering controller integration and ros2_control configuration.
+- C++ kinematic bicycle model implementation.
+- Simulation experiments and ROS 2 data collection.
+- Interpretation and validation of experimental results.
+
+**AI-assisted development**
+
+ChatGPT and Claude helped with the following tasks.
+
+- Gazebo track world creation.
+- Bicycle model unit tests.
+- Python teleoperation and trajectory processing scripts.
+- Experimental data analysis and visualisation.
+- Mathematical explanations, debugging and technical documentation.
+
+---
+
 ## Author
 
-**Jakes Jacob Mathew**
+**Jakes Jacob Mathew**<br>
 BSc (Hons) Artificial Intelligence
