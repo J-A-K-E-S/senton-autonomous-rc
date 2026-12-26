@@ -181,29 +181,22 @@ The first version uses geometric tracking and explicit vehicle constraints so th
 
 ## Running the Simulation
 
-### Requirements
+### Installation on Ubuntu 24.04
 
-- Ubuntu 24.04
-- ROS 2 Jazzy
-- Gazebo Harmonic
-- `ros_gz_sim`
-- `ros_gz_bridge`
-- `gz_ros2_control`
-- `ros2_control`
-- `ros2_controllers`
-- `ackermann_steering_controller`
-- `topic_tools`
-- Xacro
-- RViz2
-
-### Build
+Start with [ROS 2 Jazzy Desktop and development tools](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html) installed. The simulator uses Gazebo Harmonic. Use a new terminal and a fresh workspace directory.
 
 ```bash
-cd ~/rc_ws
 source /opt/ros/jazzy/setup.bash
+git clone https://github.com/J-A-K-E-S/senton-autonomous-rc.git ~/senton_ws
+cd ~/senton_ws
+# Run sudo rosdep init once if rosdep is not initialised yet.
+rosdep update
+rosdep install --from-paths src/senton_description --ignore-src --rosdistro jazzy -y
 colcon build --packages-select senton_description --symlink-install
 source install/setup.bash
 ```
+
+In each additional terminal, source `/opt/ros/jazzy/setup.bash` and `~/senton_ws/install/setup.bash`. The commands above cover the vehicle simulation and RViz. Running SLAM Toolbox and the standalone analysis tools is separate.
 
 ### Launch the simulation
 
