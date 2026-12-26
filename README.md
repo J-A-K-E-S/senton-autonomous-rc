@@ -332,3 +332,17 @@ The Joint State Publisher GUI exposes the wheel and front steering joints, allow
 
 **Jakes Jacob Mathew**
 BSc (Hons) Artificial Intelligence
+
+## Gazebo experiments
+
+At a full-left command of 0.400 rad, the front wheels reached the angles predicted by Ackermann geometry. The rear axle followed a **79.28 cm** radius in Gazebo, **2.50% larger** than the ideal 77.34 cm. The measurement covers one settled revolution.
+
+| Experiment | Result |
+| --- | --- |
+| [Manual laps and reference path](docs/experiments/trajectory_recording.md) | Three PS5-driven laps produced a 272-point candidate path from the third run. |
+| [Steering response](docs/experiments/steering_test_01.md) | Both joints reached and stayed within 2% of their targets after 0.37 s of simulation time. |
+| [Turning radius](docs/experiments/steering_test_02.md) | A circle fit to 1,601 Gazebo poses revealed the difference that controller odometry missed. |
+
+![Predicted and simulated rear axle circles for the SENTON](docs/experiments/steering_test_02.png)
+
+These tests cover simulated manual driving. Autonomous path tracking and physical steering limits remain unverified.
