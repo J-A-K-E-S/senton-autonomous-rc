@@ -13,3 +13,33 @@ __pycache__/
 # OS files
 .DS_Store
 Thumbs.db
+# Standalone C++ executables
+/bicycle_sim
+/test_bicycle_model
+
+# ROS 2 bag recordings
+*.db3
+*.mcap
+/first_lap/
+/lap_2/
+/lap_3/
+
+# Original trajectory exports
+/first_lap.csv
+/first_lap.png
+/lap_2.csv
+/lap_2.png
+/lap_3.csv
+/lap_3.png
+/lap_3_path.csv
+/lap_3_path.png
+
+# Original map exports
+/track_map.pgm
+/track_map.yaml
+
+# ROS 2 learning packages
+/src/my_py_pkg/
+/src/my_robot_bringup/
+/src/my_robot_interfaces/
+/src/turtlesim_catch_them_all/
