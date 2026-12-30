@@ -37,3 +37,35 @@ double calculateSteeringAngle(
     double steering_angle = std::atan(wheelbase * curvature);
     return steering_angle;  
 }
+
+std::optional<Point> findLookaheadPoint(
+    const Point& waypoint_a, const Point& waypoint_b,
+    double lookahead_distance
+){
+    const double dx = waypoint_b.x - waypoint_a.x;
+    const double dy = waypoint_b.y - waypoint_a.y;
+
+    const double a = dx * dx + dy * dy;
+    const double b = 2*(waypoint_a.x * dx + waypoint_a.y*dy);
+    const double c = (waypoint_a.x * waypoint_a.x) + (waypoint_a.y * waypoint_a.y) - (lookahead_distance * lookahead_distance);
+    const double discriminant = b * b - 4 * a * c;
+    
+    if (a == 0.0 || discriminant < 0.0) {
+        return std::nullopt;
+    }
+    const double t1 = (-b + std::sqrt(discriminant)) /( 2 * a);
+    const double t2 = (-b - std::sqrt(discriminant)) / (2 * a); 
+    if (t1 >=0.0 && t1 <= 1.0) {
+        Point lookahead{};
+        lookahead.x = waypoint_a.x + t1 * dx;
+        lookahead.y = waypoint_a.y + t1 * dy;
+
+        return lookahead;
+    } else if(t2 >= 0.0 && t2 <= 1.0) {
+        Point lookahead{};
+        lookahead.x = waypoint_a.x + t2 * dx;
+        lookahead.y = waypoint_a.y + t2 * dy;
+        return lookahead;
+    }
+    return std::nullopt;
+}

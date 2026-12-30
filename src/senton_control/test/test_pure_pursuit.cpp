@@ -10,7 +10,7 @@ namespace {
 
 constexpr double tolerance = 1e-9;
 constexpr double wheelbase = 0.327;  // metres
-
+constexpr double notebook_tolerance = 1e-5;
 void testGlobalToLocal()
 {
     VehicleState vehicle{2.0, 3.0, 0.0};
@@ -64,7 +64,7 @@ void testSteeringAngle()
 void testSteeringFromLocalGoal()
 {
     // The hand-calculated curvature and angle are rounded to five decimal places.
-    constexpr double notebook_tolerance = 1e-5;
+    
     const Point local_goal{0.758946, 0.252982};
 
     const auto curvature = calculateCurvature(local_goal);
@@ -75,6 +75,38 @@ void testSteeringFromLocalGoal()
     assert(std::abs(steering_angle - 0.25298) < notebook_tolerance);
 }
 
+void testFindLookaheadPoint()
+{
+    const Point waypoint_a{0.6, 0.2};
+    const Point waypoint_b{0.9, 0.3};
+    constexpr double lookahead_distance = 0.8;
+
+    const auto target = findLookaheadPoint(waypoint_a, waypoint_b, lookahead_distance);
+    assert(target.has_value());
+    assert(std::abs(target.value().x - 0.758946) < notebook_tolerance);
+    assert(std::abs(target.value().y - 0.252982) < notebook_tolerance);
+
+    // Reversing this segment selects the other root at the same point.
+    const auto reversed = findLookaheadPoint(waypoint_b, waypoint_a, lookahead_distance);
+    assert(reversed.has_value());
+    assert(std::abs(reversed.value().x - target.value().x) < tolerance);
+    assert(std::abs(reversed.value().y - target.value().y) < tolerance);
+
+    // Identical waypoints give a segment of zero length.
+    const auto identical = findLookaheadPoint(waypoint_a, waypoint_a, lookahead_distance);
+    assert(identical == std::nullopt);
+
+    // The entire line at y = 1.0 lies outside the 0.8 m circle.
+    const auto missed_circle = findLookaheadPoint(
+        Point{0.5, 1.0}, Point{1.0, 1.0}, lookahead_distance);
+    assert(missed_circle == std::nullopt);
+
+    // The line crosses at x = +/-0.8, but the segment starts at x = 1.0.
+    const auto outside_segment = findLookaheadPoint(
+        Point{1.0, 0.0}, Point{1.5, 0.0}, lookahead_distance);
+    assert(outside_segment == std::nullopt);
+}
+
 }  // namespace
 
 int main()
@@ -83,6 +115,7 @@ int main()
     testCurvature();
     testSteeringAngle();
     testSteeringFromLocalGoal();
+    testFindLookaheadPoint();
 
     std::cout << "All Pure Pursuit tests passed.\n";
     return 0;

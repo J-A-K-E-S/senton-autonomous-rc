@@ -18,3 +18,8 @@ double calculateSteeringAngle(
     const double curvature,
     const double wheelbase
 );
+std::optional<Point>findLookaheadPoint(
+    const Point& waypoint_a,
+    const Point& waypoint_b,
+    double lookahead_distance
+);
