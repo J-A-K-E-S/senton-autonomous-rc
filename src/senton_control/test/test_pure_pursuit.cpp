@@ -64,7 +64,7 @@ void testSteeringAngle()
 void testSteeringFromLocalGoal()
 {
     // The hand-calculated curvature and angle are rounded to five decimal places.
-    
+
     const Point local_goal{0.758946, 0.252982};
 
     const auto curvature = calculateCurvature(local_goal);
@@ -106,6 +106,43 @@ void testFindLookaheadPoint()
         Point{1.0, 0.0}, Point{1.5, 0.0}, lookahead_distance);
     assert(outside_segment == std::nullopt);
 }
+void testNearestWaypoint()
+{
+    const VehicleState car{1.0, 2.0, 0.0};
+
+    const std::vector<Point> path{
+        {0.0, 0.0},
+        {1.0, 0.0},
+        {1.0, 1.5},
+        {2.0, 2.0}
+    };
+
+    assert(findNearestWaypoint(car, path) == 2);
+}
+void testTargetPoint()
+{
+    const std::vector<Point> path{
+        {3.0, 1.0},
+        {3.0, 3.0},
+        {-1.0, 3.0},
+        {-1.0, 1.0},
+        {1.0, 1.0}
+    };
+
+    // The forward target lies between the last and first waypoints.
+    const VehicleState car{1.0, 1.0, 0.0};
+
+    const auto target = findTargetPoint(car, path, 0.8);
+
+    assert(target.has_value());
+    assert(std::abs(target.value().x - 0.8) < tolerance);
+    assert(std::abs(target.value().y) < tolerance);
+
+    // Vehicle outside the lookahead range.
+    const VehicleState off_track{1.0, 5.0, 0.0};
+
+    assert(!findTargetPoint(off_track, path, 0.8).has_value());
+}
 
 }  // namespace
 
@@ -116,6 +153,8 @@ int main()
     testSteeringAngle();
     testSteeringFromLocalGoal();
     testFindLookaheadPoint();
+    testNearestWaypoint();
+    testTargetPoint();
 
     std::cout << "All Pure Pursuit tests passed.\n";
     return 0;

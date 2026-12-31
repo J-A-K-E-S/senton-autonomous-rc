@@ -1,5 +1,7 @@
 #pragma once
 #include <optional>
+#include <vector>
+#include <cstddef>
 #include "senton_control/bicycle_model.hpp"
 
 struct Point{
@@ -21,5 +23,15 @@ double calculateSteeringAngle(
 std::optional<Point>findLookaheadPoint(
     const Point& waypoint_a,
     const Point& waypoint_b,
+    double lookahead_distance
+
+);
+std::size_t findNearestWaypoint(
+    const VehicleState& vehicle,
+    const std::vector<Point>& path
+);
+std::optional<Point> findTargetPoint(
+    const VehicleState& vehicle,
+    const std::vector<Point>& path,
     double lookahead_distance
 );
