@@ -35,3 +35,7 @@ std::optional<Point> findTargetPoint(
     const std::vector<Point>& path,
     double lookahead_distance
 );
+double limitSteeringAngle(
+    double requested_angle,
+    double max_steering_angle
+);

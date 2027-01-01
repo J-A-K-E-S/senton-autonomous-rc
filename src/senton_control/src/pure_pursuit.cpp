@@ -127,3 +127,15 @@ std::optional<Point> findTargetPoint(
     }
     return std::nullopt;
 }
+double limitSteeringAngle(
+    double requested_angle,
+    double max_steering_angle
+)
+{
+    if (requested_angle > max_steering_angle)
+        return max_steering_angle;
+    else if( requested_angle < -max_steering_angle)
+        return -max_steering_angle;
+    else
+        return requested_angle;
+}

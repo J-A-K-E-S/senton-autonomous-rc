@@ -56,10 +56,13 @@ int main()
     constexpr double lookahead_distance = 0.8;
     constexpr double dt = 0.02;
     constexpr int steps = 750;
+    constexpr double max_steering_angle = 0.40;
+    constexpr double lateral_offset = 0.5;
+
 
     VehicleState current_state{
         path.front().x,
-        path.front().y,
+        path.front().y + lateral_offset,
         0.0
     };
 
@@ -82,18 +85,21 @@ int main()
         break;
     }
     double steering_angle = calculateSteeringAngle(curvature.value(),wheelbase);
+
+    double applied_angle = limitSteeringAngle(steering_angle,max_steering_angle);
     current_state = euler_step(
     current_state,
     velocity,
-    steering_angle,
+    applied_angle,
     dt
 );
-    if ((i + 1) % 25 == 0) {
+    if ((i + 1) % 25 == 0 || steering_angle != applied_angle) {
     std::cout << "Step: " << i + 1
               << " | X: " << current_state.x
               << " | Y: " << current_state.y
               << " | Heading: " << current_state.theta
-              << " | Steering: " << steering_angle
+              << " | Requested angle: " << steering_angle
+              << " | applied angle: " << applied_angle
               << '\n';
 }
 

@@ -143,6 +143,21 @@ void testTargetPoint()
 
     assert(!findTargetPoint(off_track, path, 0.8).has_value());
 }
+void testSteeringSaturation()
+{
+    constexpr double max_steering_angle = 0.40;
+
+    const double within_positive_limit = limitSteeringAngle(0.20,max_steering_angle);
+    const double outside_positive_limit = limitSteeringAngle(0.42, max_steering_angle);
+    const double within_negative_limit = limitSteeringAngle(-0.35, max_steering_angle);
+    const double outside_negative_limit = limitSteeringAngle(-0.65, max_steering_angle);
+
+    assert(std::abs(within_positive_limit - 0.20) < tolerance);
+    assert(std::abs(outside_positive_limit - max_steering_angle) < tolerance);
+    assert(std::abs(within_negative_limit - (-0.35)) < tolerance);
+    assert(std::abs(outside_negative_limit - (-max_steering_angle)) < tolerance);
+
+}
 
 }  // namespace
 
@@ -155,6 +170,7 @@ int main()
     testFindLookaheadPoint();
     testNearestWaypoint();
     testTargetPoint();
+    testSteeringSaturation();
 
     std::cout << "All Pure Pursuit tests passed.\n";
     return 0;
